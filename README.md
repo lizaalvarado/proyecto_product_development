@@ -191,8 +191,8 @@ Lista de verificación alineada con el enunciado. Cada sección del notebook deb
 - [x] b. Notebook `01_exploratory_data_analysis.ipynb` creado
 - [x] c. Repositorio local con git
 - [x] d. `.gitignore` configurado (datos de Kaggle excluidos)
-- [ ] e. Repositorio publicado en GitHub
-- [ ] f. Screenshot del pull de **cada** integrante (cada quien en su computadora)
+- [x] e. Repositorio publicado en GitHub
+- [x] f. Screenshot del pull de **cada** integrante (cada quien en su computadora)
 
 ### 2. Comprensión inicial del dataset
 - [x] a. Cargar los 5 archivos y mostrar las primeras filas (`head()`)
@@ -287,15 +287,21 @@ Selección representativa (series con más ventas), agregadas a nivel **mensual*
 
 | # | Entregable | Estado |
 |---|---|---|
-| 1 | Enlace al repositorio de GitHub con la estructura de cookiecutter | [ ] |
+| 1 | Enlace al repositorio de GitHub con la estructura de cookiecutter | [x] |
 | 2 | Notebook `01_exploratory_data_analysis.ipynb` **ejecutado**, con gráficas e interpretaciones escritas | [x] |
-| 3 | Screenshots del pull de cada integrante | [ ] |
+| 3 | Screenshots del pull de cada integrante | [x] |
 
 ### Screenshots del pull
 
 **Integrante 1 — Jorge Perez**
 
-![Pull Jorge Perez](reports/figures/screenshots/pull_jorge_perez.png)
+`git clone` del repositorio:
+
+![Clone Jorge Perez](reports/figures/screenshots/clone_jorge_perez.jpeg)
+
+`git pull origin main` dentro del proyecto:
+
+![Pull Jorge Perez](reports/figures/screenshots/pull_jorge_perez.jpeg)
 
 **Integrante 2 — Liza Alvarado**
 
