@@ -311,7 +311,12 @@ class Mapper(BaseEstimator, TransformerMixin):
         X = X.copy()
         for var in self.variables:
             mapped = X[var].map(self.mappings)
-            X[var] = mapped.fillna(X[var] if self.default is None else self.default).astype(X[var].dtype)
+            out = mapped.fillna(X[var] if self.default is None else self.default)
+            try:  # conservar el tipo original si es compatible (p. ej. shop_id -> shop_id)
+                out = out.astype(X[var].dtype)
+            except (ValueError, TypeError):  # el mapeo cambia el tipo (p. ej. shop_id -> city)
+                pass
+            X[var] = out
         return X
 
     def get_feature_names_out(self, input_features=None):
