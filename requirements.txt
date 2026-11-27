@@ -1,6 +1,8 @@
 ﻿ipykernel
 ipython
+joblib
 jupyterlab
+lightgbm
 loguru
 matplotlib
 nbconvert
@@ -8,6 +10,7 @@ notebook
 numpy
 pandas
 pip
+pyarrow
 python-dotenv
 ruff
 scikit-learn
@@ -15,4 +18,5 @@ seaborn
 statsmodels
 tqdm
 typer
+xgboost
 -e .

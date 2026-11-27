@@ -201,3 +201,9 @@ kaggle.json
 
 # Editor
 .vscode/
+
+# ---- Excepciones: entregables del Proyecto 2 (sí se versionan) ----
+!models/preprocessing_pipeline.pkl
+!models/full_pipeline.pkl
+!submissions/submission.csv
+!reports/model_results.csv
