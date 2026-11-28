@@ -377,7 +377,9 @@ El notebook 04 tarda unos 25 minutos en una laptop de 16 GB de RAM; el resto, en
 - Variable más importante: `item_cnt_month_lag_1` (56 % de la ganancia). Las variables exógenas de tienda y producto suman el 24.5 %.
 - Punto débil: los productos en su primer mes de venta son el 5.4 % de las filas de validación y aportan el 31 % del error.
 - Predicción de noviembre 2015: 62 mil unidades para los pares de `test`, con una media de 0.29 por par.
-- RMSE público de Kaggle: *pendiente de envío*.
+- **Kaggle:** RMSE público **0.90107** y privado **0.90012**. Es mayor que el de validación (0.81) pero muy cercano al del mes de
+  validación más reciente (octubre 2015: 0.88). `test.csv` tiene más productos nuevos (7.1 %), que son el principal punto débil
+  del modelo.
 
 ### Entregables del Proyecto #2
 | # | Entregable | Estado |
