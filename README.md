@@ -1,11 +1,16 @@
-# Predict Future Sales — Proyecto #1: Exploratory Data Analysis (EDA)
+# Predict Future Sales — EDA y Pipeline de Machine Learning
 
 Proyecto del curso **Product Development** (Maestría). Se basa en la competencia de Kaggle
 [Predict Future Sales](https://www.kaggle.com/competitions/competitive-data-science-predict-future-sales).
 
 El dataset contiene las **ventas diarias** de una cadena de tiendas rusas (1C Company), de enero de 2013 a octubre de 2015.
 El objetivo final de la competencia es **predecir las ventas mensuales (`item_cnt_month`) de cada par tienda-producto para noviembre de 2015**.
-Esta primera entrega es el **EDA**, que deja listo el terreno para la etapa de forecasting.
+El proyecto tiene dos fases:
+
+| Fase | Contenido | Notebooks |
+|---|---|---|
+| **Proyecto #1** | Análisis exploratorio (EDA) | `01_exploratory_data_analysis.ipynb` |
+| **Proyecto #2** | Pipeline de ML: ingeniería de características, entrenamiento e inferencia ([ver sección](#proyecto-2--pipeline-de-machine-learning)) | `02` a `05` |
 
 ---
 
@@ -42,20 +47,31 @@ proyecto_product_development/
 │   ├── external/
 │   ├── interim/             <- Datos intermedios (p. ej. ventas agregadas a nivel mensual)
 │   ├── processed/           <- Datos finales para modelado
+│   │   └── features.parquet <- Matriz tienda × producto × mes con lags (notebook 02)
 │   └── raw/                 <- Archivos originales de Kaggle (inmutables)
 ├── docs/
+│   └── PROYECTO_2_PLAN.md   <- Plan de trabajo de la fase 2
 ├── models/
+│   ├── preprocessing_pipeline.pkl  <- Pipeline de ingeniería de características (notebook 03)
+│   └── full_pipeline.pkl           <- Preprocesamiento + modelo ganador (notebook 04)
 ├── notebooks/
-│   └── 01_exploratory_data_analysis.ipynb
-├── references/              <- Diccionario de datos, enunciado del proyecto
+│   ├── 01_exploratory_data_analysis.ipynb
+│   ├── 02_feature_exploration.ipynb
+│   ├── 03_feature_creation.ipynb
+│   ├── 04_model_training_n_tunning.ipynb
+│   └── 05_inference_calculation.ipynb
+├── references/              <- Enunciados de los proyectos 1 y 2
 ├── reports/
-│   └── figures/             <- Gráficas exportadas del EDA
+│   ├── model_results.csv    <- RMSE de los 15 modelos (notebook 04)
+│   └── figures/             <- Gráficas exportadas de los notebooks
 │       └── screenshots/     <- Screenshots del pull de cada integrante
+├── submissions/
+│   └── submission.csv       <- Predicciones de noviembre 2015 (notebook 05)
 └── predict_future_sales/    <- Código fuente del proyecto (módulo Python)
     ├── __init__.py
-    ├── config.py
-    ├── dataset.py
-    ├── features.py
+    ├── config.py            <- Rutas del proyecto
+    ├── dataset.py           <- load_raw, category_group
+    ├── features.py          <- Limpieza, grilla, lags y transformadores propios (Mapper, etc.)
     └── plots.py
 ```
 
@@ -109,8 +125,8 @@ pip install -r requirements.txt
 
 # 4. Descargar los datos de Kaggle a data/raw/ (ver sección Dataset)
 
-# 5. Abrir el notebook
-jupyter lab notebooks/01_exploratory_data_analysis.ipynb
+# 5. Abrir los notebooks (en orden: 01 → 02 → 03 → 04 → 05)
+jupyter lab notebooks/
 ```
 
 Dependencias principales (`requirements.txt`):
@@ -124,6 +140,8 @@ statsmodels
 jupyterlab
 ipykernel
 nbconvert
+scikit-learn, lightgbm, xgboost      # modelos (fase 2)
+pyarrow, joblib                      # parquet y serialización de los .pkl (fase 2)
 loguru, python-dotenv, typer, tqdm   # de la plantilla cookiecutter
 -e .                                 # instala el módulo predict_future_sales
 ```
@@ -283,7 +301,7 @@ Selección representativa (series con más ventas), agregadas a nivel **mensual*
 
 ---
 
-## Entregables
+## Entregables del Proyecto #1
 
 | # | Entregable | Estado |
 |---|---|---|
@@ -311,8 +329,68 @@ Selección representativa (series con más ventas), agregadas a nivel **mensual*
 
 ---
 
+## Proyecto #2 — Pipeline de Machine Learning
+
+Pipeline completo de **preprocesamiento → entrenamiento → inferencia** para predecir `item_cnt_month` de noviembre 2015
+(`date_block_num = 34`). Métrica: **RMSE**. Enunciado: `references/Proyecto_2_Pipeline_Predict_Future_Sales.pdf`;
+plan de trabajo: [`docs/PROYECTO_2_PLAN.md`](docs/PROYECTO_2_PLAN.md).
+
+### Enfoque
+- **Modelo global con variables exógenas:** una sola regresión para todas las series tienda-producto. La tienda y el producto
+  entran como variables exógenas: códigos (`shop_id`, `item_category_id`), atributos (`city`, `shop_type`, `cat_group`,
+  `subcategory`) y medias del mes anterior por tienda, producto, categoría y ciudad (*target encoding* temporal).
+- **Grilla mensual con ceros:** para cada mes, tiendas activas × productos vendidos. Es la misma estructura de `test.csv`.
+- **Lags sin fuga de información:** toda variable del mes *t* usa solo meses < *t*. Una sola función,
+  `predict_future_sales.features.build_feature_matrix`, genera los lags en los notebooks 02, 04 y 05.
+- **Validación temporal:** meses 0–26 para entrenar (≈80 %) y 27–33 para validar (≈20 %), sin mezclar. El objetivo y las
+  predicciones se recortan a [0, 20].
+
+### Notebooks
+| Notebook | Contenido | Salida |
+|---|---|---|
+| `02_feature_exploration.ipynb` | Selección de lags (1, 2, 3, 6, 12) y de las operaciones de los seis procesos de ingeniería de características | Especificación escrita y `data/processed/features.parquet` |
+| `03_feature_creation.ipynb` | Pipeline de sklearn: `Mapper` → imputación → outliers → `log1p` → one-hot/ordinal → `StandardScaler` | `models/preprocessing_pipeline.pkl` |
+| `04_model_training_n_tunning.ipynb` | 5 modelos × 3 configuraciones = 15 modelos; selección por RMSE de validación | `models/full_pipeline.pkl`, `reports/model_results.csv` |
+| `05_inference_calculation.ipynb` | Predicción de los 214,200 pares de `test.csv` con el pipeline completo | `submissions/submission.csv` |
+
+**Cómo ejecutarlos:** con los datos en `data/raw/` y el entorno instalado, correrlos en orden (02 → 03 → 04 → 05). El 02 crea
+`features.parquet`, que usan el 03 y el 04. Desde la terminal:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_feature_exploration.ipynb
+```
+
+El notebook 04 tarda unos 25 minutos en una laptop de 16 GB de RAM; el resto, entre 1 y 3 minutos cada uno.
+
+### Resultados
+| Modelo | RMSE validación (meses 27–33) |
+|---|---|
+| Línea base `pred = 0` | 1.1159 |
+| Línea base `pred = lag_1` | 1.0373 |
+| Ridge (mejor de 3) | 0.8604 |
+| RandomForest (mejor de 3, muestra de 2 M filas) | 0.8137 |
+| XGBoost (mejor de 3) | 0.8132 |
+| HistGradientBoosting (mejor de 3) | 0.8125 |
+| **LightGBM A — ganador** (`lr=0.1`, `num_leaves=31`, 300 árboles) | **0.8087** |
+
+- El ganador mejora un **22 %** sobre la línea base `lag_1`. La tabla completa de los 15 modelos está en `reports/model_results.csv`.
+- Variable más importante: `item_cnt_month_lag_1` (56 % de la ganancia). Las variables exógenas de tienda y producto suman el 24.5 %.
+- Punto débil: los productos en su primer mes de venta son el 5.4 % de las filas de validación y aportan el 31 % del error.
+- Predicción de noviembre 2015: 62 mil unidades para los pares de `test`, con una media de 0.29 por par.
+- RMSE público de Kaggle: *pendiente de envío*.
+
+### Entregables del Proyecto #2
+| # | Entregable | Estado |
+|---|---|---|
+| 1 | Notebooks 02 a 05 ejecutados, con explicaciones escritas | [x] |
+| 2 | `models/preprocessing_pipeline.pkl` | [x] |
+| 3 | `models/full_pipeline.pkl` | [x] |
+| 4 | `submissions/submission.csv` (`ID`, `item_cnt_month`; 214,200 filas) | [x] |
+
+---
+
 ## Referencias
 
 - Competencia de Kaggle: https://www.kaggle.com/competitions/competitive-data-science-predict-future-sales
 - Cookiecutter Data Science: https://cookiecutter-data-science.drivendata.org/
-- Enunciado: `references/Proyecto_1_EDA_Predict_Future_Sales.pdf`
+- Enunciados: `references/Proyecto_1_EDA_Predict_Future_Sales.pdf` y `references/Proyecto_2_Pipeline_Predict_Future_Sales.pdf`
