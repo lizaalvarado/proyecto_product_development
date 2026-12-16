@@ -207,3 +207,7 @@ kaggle.json
 !models/full_pipeline.pkl
 !submissions/submission.csv
 !reports/model_results.csv
+
+# ---- Excepciones: artefactos exportados para el Proyecto 3 (API y web app) ----
+!exports/*.parquet
+!exports/*.pkl
