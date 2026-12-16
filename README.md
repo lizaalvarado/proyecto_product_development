@@ -1,16 +1,17 @@
-# Predict Future Sales — EDA y Pipeline de Machine Learning
+# Predict Future Sales — EDA, Pipeline de Machine Learning, API y Web App
 
 Proyecto del curso **Product Development** (Maestría). Se basa en la competencia de Kaggle
 [Predict Future Sales](https://www.kaggle.com/competitions/competitive-data-science-predict-future-sales).
 
 El dataset contiene las **ventas diarias** de una cadena de tiendas rusas (1C Company), de enero de 2013 a octubre de 2015.
 El objetivo final de la competencia es **predecir las ventas mensuales (`item_cnt_month`) de cada par tienda-producto para noviembre de 2015**.
-El proyecto tiene dos fases:
+El proyecto tiene tres fases:
 
-| Fase | Contenido | Notebooks |
+| Fase | Contenido | Dónde |
 |---|---|---|
-| **Proyecto #1** | Análisis exploratorio (EDA) | `01_exploratory_data_analysis.ipynb` |
-| **Proyecto #2** | Pipeline de ML: ingeniería de características, entrenamiento e inferencia ([ver sección](#proyecto-2--pipeline-de-machine-learning)) | `02` a `05` |
+| **Proyecto #1** | Análisis exploratorio (EDA) | Este repositorio: `01_exploratory_data_analysis.ipynb` |
+| **Proyecto #2** | Pipeline de ML: ingeniería de características, entrenamiento e inferencia ([ver sección](#proyecto-2--pipeline-de-machine-learning)) | Este repositorio: notebooks `02` a `05` |
+| **Proyecto #3** | API de predicción y web app para el equipo de negocio ([ver sección](#proyecto-3--api-de-predicción-y-web-app)) | Este repositorio (notebook `06`) + [API](https://github.com/lizaalvarado/predict_future_sales_api) + [web app](https://github.com/lizaalvarado/predict_future_sales_webapp) |
 
 ---
 
@@ -391,8 +392,59 @@ El notebook 04 tarda unos 25 minutos en una laptop de 16 GB de RAM; el resto, en
 
 ---
 
+## Proyecto #3 — API de predicción y web app
+
+El modelo del Proyecto #2 se pone a disposición de un equipo de negocio con dos repositorios nuevos e independientes:
+
+```
+Este repositorio ──(notebook 06: full_pipeline.pkl + archivos exportados)──┐
+                                                                           ▼
+   Web app (Streamlit :8501)  ──── HTTP / JSON ────►  API (FastAPI :8000) ── full_pipeline.pkl
+   ├─ Dashboard: lee data/ (no necesita el API)
+   └─ Predicción: arma el JSON y llama al API
+```
+
+| Pieza | Repositorio | Tecnología |
+|---|---|---|
+| Investigación (Proyectos #1 y #2) | Este repositorio | Jupyter, scikit-learn, LightGBM |
+| **API de predicción** | https://github.com/lizaalvarado/predict_future_sales_api | FastAPI, Uvicorn, Pydantic |
+| **Web app** | https://github.com/lizaalvarado/predict_future_sales_webapp | Streamlit, Plotly, pandas, requests |
+
+**La web app no carga el modelo:** solo lo usa a través del API.
+
+### Exportación de artefactos (`notebooks/06_export_artifacts.ipynb`)
+Genera `exports/` con el **mismo código del entrenamiento** (`clean_sales` y `build_feature_matrix`):
+
+| Archivo | Destino | Uso |
+|---|---|---|
+| `full_pipeline.pkl` | API `models/` | Predicción |
+| `model_metadata.json` | API `models/` | 31 columnas obligatorias (30 del modelo + `item_id`), IDs vistos, rangos y versiones, para las advertencias del log |
+| `features_mes34.parquet` | Web app `data/` | Las 31 columnas de los 214,200 pares de noviembre 2015 (**lags automáticos**); reproduce exactamente `submission.csv` |
+| `ventas_mensuales.parquet` y catálogos | Web app `data/` | Dashboard y nombres "ID – nombre" (sin subir `sales_train.csv`, de más de 100 MB) |
+| `valores_tipicos.json` | Web app `data/` | Valores iniciales y rango del precio |
+
+### Decisión de lags automáticos
+La web app **no pide los lags**: el usuario elige tienda y producto de `test.csv`, y la app toma los lags y el historial de
+`features_mes34.parquet`. El mes a predecir es fijo (noviembre 2015) y el único dato editable es el **precio** (análisis de
+"¿qué pasaría si…?", con la opción "No disponible" = `null`). Así no se pueden armar combinaciones imposibles.
+
+### Cómo correr el producto
+```bash
+# Terminal 1 — API
+cd predict_future_sales_api && .venv\Scripts\activate
+uvicorn app.main:app --reload          # http://127.0.0.1:8000/docs
+
+# Terminal 2 — web app
+cd predict_future_sales_webapp && .venv\Scripts\activate
+streamlit run app.py                   # http://localhost:8501
+```
+Las instrucciones completas, la tabla de columnas de entrada y las capturas están en el README de cada repositorio.
+
+---
+
 ## Referencias
 
 - Competencia de Kaggle: https://www.kaggle.com/competitions/competitive-data-science-predict-future-sales
 - Cookiecutter Data Science: https://cookiecutter-data-science.drivendata.org/
-- Enunciados: `references/Proyecto_1_EDA_Predict_Future_Sales.pdf` y `references/Proyecto_2_Pipeline_Predict_Future_Sales.pdf`
+- Enunciados: `references/Proyecto_1_EDA_Predict_Future_Sales.pdf`, `references/Proyecto_2_Pipeline_Predict_Future_Sales.pdf`
+  y `references/Proyecto_3_API_WebApp_Predict_Future_Sales.pdf`
